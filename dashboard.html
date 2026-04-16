@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendSync - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-[#F8F9FD] min-h-screen">
+
+    <nav class="bg-white sticky top-0 z-40 px-6 py-4 flex justify-between items-center border-b border-gray-100">
+        <div class="flex items-center gap-2">
+            <div class="bg-purple-600 text-white p-2 rounded-xl"><i class="fa-solid fa-bolt-lightning"></i></div>
+            <span class="font-bold text-xl text-gray-800">AttendSync</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="text-right">
+                <p id="userName" class="text-sm font-bold text-gray-800 leading-none">User</p>
+                <p id="roleLabel" class="text-[10px] text-purple-600 font-bold uppercase mt-1">Role</p>
+            </div>
+            <button onclick="location.href='index.html'" class="bg-red-50 text-red-500 p-2.5 rounded-xl hover:bg-red-500 hover:text-white transition-all">
+                <i class="fa-solid fa-power-off"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="p-6 max-w-6xl mx-auto">
+        <h1 id="welcomeText" class="text-3xl font-extrabold text-gray-900">Welcome!</h1>
+        <p class="text-gray-500 mb-8">Smart Offline Attendance Dashboard</p>
+
+        <div id="scannerContainer" class="hidden fixed inset-0 bg-gray-900/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4">
+            <div class="bg-white p-6 rounded-[2rem] w-full max-w-sm">
+                <div id="reader"></div>
+                <button onclick="stopScanner()" class="w-full mt-6 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold">Cancel</button>
+            </div>
+        </div>
+
+        <div id="facultyView" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-800 mb-4">Generate Class QR</h3>
+                    <input type="text" id="classCode" placeholder="Enter Class Code (e.g. IT-301)" class="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-100 mb-4 outline-none focus:ring-2 focus:ring-purple-500">
+                    <button onclick="generateQR()" class="w-full bg-purple-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-purple-200 hover:bg-purple-700 transition">Create Attendance QR</button>
+                </div>
+
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 flex flex-col items-center justify-center min-h-[300px]">
+                    <div id="qrcode" class="mb-4"></div>
+                    <p id="qrStatus" class="text-gray-400 text-sm italic text-center">QR Code will appear here for students to scan</p>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
+                <h3 class="font-bold mb-4">Scheduled Classes</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center p-4 bg-purple-50 rounded-2xl">
+                        <span class="font-bold text-purple-700">Digital Logic Circuits</span>
+                        <span class="text-xs bg-white px-3 py-1 rounded-full text-purple-600 font-bold border border-purple-100">10:00 AM</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminView" class="hidden grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div onclick="startScanner()" class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 text-center cursor-pointer hover:border-purple-500 transition">
+                <i class="fa-solid fa-qrcode text-4xl text-purple-600 mb-4"></i>
+                <h3 class="font-bold">Scan QR</h3>
+            </div>
+            <div onclick="downloadCSV()" class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 text-center cursor-pointer hover:border-green-500 transition">
+                <i class="fa-solid fa-file-csv text-4xl text-green-600 mb-4"></i>
+                <h3 class="font-bold">Export Students</h3>
+            </div>
+            <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 text-center">
+                <i class="fa-solid fa-users text-4xl text-blue-600 mb-4"></i>
+                <h3 id="userCount" class="font-bold">0 Registered</h3>
+            </div>
+        </div>
+
+        <div id="studentView" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div onclick="startScanner()" class="bg-gradient-to-br from-purple-600 to-indigo-700 p-8 rounded-[2rem] shadow-xl text-white text-center cursor-pointer">
+                <i class="fa-solid fa-camera text-4xl mb-4"></i>
+                <h2 class="text-xl font-bold">Mark Attendance</h2>
+            </div>
+            <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 text-center flex flex-col justify-center">
+                <div class="text-5xl font-black text-purple-600">85%</div>
+                <p class="text-gray-400 font-bold uppercase text-[10px] mt-2">Attendance Rate</p>
+            </div>
+        </div>
+
+    </div>
+
+   <script>
+    // 1. INITIALIZE DATA & UI
+    const urlParams = new URLSearchParams(window.location.search);
+    const userRole = urlParams.get('role');
+    const name = decodeURIComponent(urlParams.get('name') || "User");
+
+    document.getElementById('userName').innerText = name;
+    document.getElementById('roleLabel').innerText = userRole;
+    document.getElementById('welcomeText').innerText = `Welcome, ${name}!`;
+    
+    // Show correct dashboard view
+    if (userRole === 'Admin') document.getElementById('adminView').classList.remove('hidden');
+    else if (userRole === 'Faculty') document.getElementById('facultyView').classList.remove('hidden');
+    else if (userRole === 'Student') document.getElementById('studentView').classList.remove('hidden');
+
+    // Get the users list from storage
+    const users = JSON.parse(localStorage.getItem('attendSyncUsers')) || [];
+    if(document.getElementById('userCount')) {
+        document.getElementById('userCount').innerText = `${users.length} Registered`;
+    }
+
+    // 2. ATTENDANCE RECORDING SYSTEM
+    function markAttendance(qrData) {
+        // Get existing logs or start new list
+        let attendanceLog = JSON.parse(localStorage.getItem('attendanceLog')) || [];
+        
+        // Create a record entry
+        const record = {
+            studentName: name,
+            details: qrData,
+            time: new Date().toLocaleString(), // Captures exact date and time
+            status: "Present"
+        };
+
+        // Save the entry
+        attendanceLog.push(record);
+        localStorage.setItem('attendanceLog', JSON.stringify(attendanceLog));
+    }
+
+    // 3. ENHANCED CSV EXPORT (Name, Dept, Time, Status, %)
+    function downloadCSV() {
+        if (users.length === 0) {
+            alert("No student data available to export!");
+            return;
+        }
+
+        // CSV Header structure
+        let csvContent = "Full Name,Email,Department,Last Check-in,Status,Attendance %\n";
+        
+        // Get the attendance records we saved
+        const logs = JSON.parse(localStorage.getItem('attendanceLog')) || [];
+
+        users.forEach(user => {
+            // Check if this specific student has scanned today
+            const logEntry = logs.find(log => log.studentName === user.fullName);
+            
+            const scanTime = logEntry ? logEntry.time : "Not Scanned";
+            const status = logEntry ? "Present" : "Absent";
+            const percentage = logEntry ? "100%" : "0%"; // Simple logic for the demo
+
+            // Create row
+            const row = `${user.fullName},${user.email},${user.department || 'IT'},${scanTime},${status},${percentage}`;
+            csvContent += row + "\n";
+        });
+
+        // Trigger real file download
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `AttendSync_Official_Report.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // 4. SCANNER CONTROLS
+    let html5QrCode;
+    function startScanner() {
+        document.getElementById('scannerContainer').classList.remove('hidden');
+        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, (decodedText) => {
+            markAttendance(decodedText); // Call our recording function
+            alert("Attendance Marked Successfully!");
+            stopScanner();
+        }).catch(err => {
+            alert("Camera Permission Required");
+            stopScanner();
+        });
+    }
+
+    function stopScanner() {
+        if (html5QrCode) {
+            html5QrCode.stop().then(() => {
+                document.getElementById('scannerContainer').classList.add('hidden');
+            });
+        } else {
+            document.getElementById('scannerContainer').classList.add('hidden');
+        }
+    }
+
+    // 5. FACULTY QR GENERATOR
+    function generateQR() {
+        const classCode = document.getElementById('classCode').value;
+        const qrContainer = document.getElementById('qrcode');
+        if (!classCode) { alert("Please enter a Class Code!"); return; }
+
+        qrContainer.innerHTML = ""; 
+        new QRCode(qrContainer, {
+            text: `CLASS:${classCode}`,
+            width: 200,
+            height: 200
+        });
+        document.getElementById('qrStatus').innerText = "QR Active - Scanning Enabled";
+    }
+</script>
+</body>
+</html>

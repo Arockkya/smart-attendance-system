@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendSync - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-[#8E54E9] to-[#4776E6] min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-3xl shadow-2xl w-full p-8 max-w-sm relative">
+        <button onclick="location.href='index.html'" class="text-gray-400 absolute top-8 left-8 flex items-center gap-1 text-sm"><i class="fa-solid fa-arrow-left"></i> Back</button>
+
+        <div class="text-center mt-6">
+            <div class="bg-purple-50 text-purple-600 w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-4 border border-purple-100"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+            <h1 id="title" class="text-2xl font-bold text-gray-800">Login</h1>
+        </div>
+
+        <form id="loginForm" class="mt-8 space-y-4">
+            <div>
+                <label class="text-xs font-semibold text-gray-600 ml-1">Email</label>
+                <input type="email" id="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl border border-gray-100 bg-gray-50 focus:ring-2 focus:ring-purple-500 outline-none transition">
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-gray-600 ml-1">Password</label>
+                <div class="relative">
+                    <input type="password" id="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-gray-100 bg-gray-50 focus:ring-2 focus:ring-purple-500 outline-none transition">
+                    <i class="fa-solid fa-eye absolute right-4 top-4 text-gray-300"></i>
+                </div>
+            </div>
+            <button class="w-full bg-[#7C3AED] text-white font-bold py-4 rounded-xl shadow-lg mt-4 transform active:scale-95 transition">Sign In</button>
+        </form>
+        <p class="text-center mt-6 text-gray-400 text-xs">Don't have an account? <a href="signup.html" class="text-purple-600 font-bold hover:underline">Sign Up</a></p>
+    </div>
+
+   <script>
+    // 1. Figure out which role the user clicked on the front page (e.g., Admin Login)
+    const urlParams = new URLSearchParams(window.location.search);
+    const selectedRole = urlParams.get('role') || 'User';
+    document.getElementById('title').innerText = `${selectedRole} Login`;
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        // 2. Get the list of registered users from the browser storage
+        const users = JSON.parse(localStorage.getItem('attendSyncUsers')) || [];
+        const emailInput = document.getElementById('email').value;
+        const passInput = document.getElementById('password').value;
+
+        // 3. Find if the email and password match anyone in our "database"
+        const user = users.find(u => u.email === emailInput && u.password === passInput);
+        
+        if(user) { 
+            // SUCCESS: Send the Name and Role to the dashboard
+            // We use encodeURIComponent so names with spaces don't break the URL
+            const name = encodeURIComponent(user.fullName);
+            location.href = `dashboard.html?role=${selectedRole}&name=${name}`; 
+        } 
+        else { 
+            // FAIL: If user isn't found
+            alert("Login Failed! Please check your email/password or Sign Up first."); 
+        }
+    });
+</script>
+</body>
+</html>
